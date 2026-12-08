@@ -5,19 +5,26 @@ import json
 from mcp.server import MCPServer
 
 from nwen.db import (
+    generate_daily_plan,
     get_active_goal,
+    get_progress_summary,
     get_skill_map,
     import_content_item,
     init_db,
     save_learning_goal,
+    submit_practice_evidence,
 )
 from nwen.models import (
+    DailyPlanOut,
+    EvidenceType,
     ImportContentInput,
     ImportContentOut,
     LearningGoalOut,
     Platform,
     SetGoalInput,
     SkillLevel,
+    SubmitPracticeInput,
+    SubmitPracticeOut,
 )
 
 mcp = MCPServer(
@@ -65,6 +72,29 @@ def import_content(
     return import_content_item(validated)
 
 
+@mcp.tool()
+def get_daily_plan() -> DailyPlanOut:
+    """Return today's single focused learning, review, or practice task."""
+    return generate_daily_plan()
+
+
+@mcp.tool()
+def submit_practice(
+    task_id: int,
+    evidence_type: EvidenceType,
+    evidence_ref: str,
+    notes: str = "",
+) -> SubmitPracticeOut:
+    """Verify practice proof, mark the skill proven, and schedule the next review."""
+    validated = SubmitPracticeInput(
+        task_id=task_id,
+        evidence_type=evidence_type,
+        evidence_ref=evidence_ref,
+        notes=notes,
+    )
+    return submit_practice_evidence(validated)
+
+
 @mcp.resource("nwen://goal/active")
 def read_active_goal() -> str:
     """Read the currently active learning goal as JSON."""
@@ -78,6 +108,12 @@ def read_active_goal() -> str:
 def read_skill_map() -> str:
     """Read the current skill dependency map for the active goal as JSON."""
     return json.dumps({"skills": get_skill_map()}, indent=2)
+
+
+@mcp.resource("nwen://progress")
+def read_progress() -> str:
+    """Read learning, deduplication, and proof metrics for the active goal."""
+    return json.dumps(get_progress_summary(), indent=2)
 
 
 def main() -> None:

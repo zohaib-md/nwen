@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field
 
 SkillLevel = Literal["beginner", "intermediate", "advanced"]
 Platform = Literal["youtube", "linkedin", "github", "notes"]
+EvidenceType = Literal["github_commit", "github_repo", "written_note", "quiz"]
+PlanFocusType = Literal["review_due", "new_skill", "empty_library", "completed"]
 
 
 class SetGoalInput(BaseModel):
@@ -100,3 +102,56 @@ class ImportContentOut(BaseModel):
     similarity_score: float
     skills: list[ImportedSkillOut]
     recommendation: str
+
+
+class DailyPlanOut(BaseModel):
+    """Focused daily learning, practice, and recall plan."""
+
+    goal_text: str
+    daily_minutes: int
+    focus_type: PlanFocusType
+    task_id: int | None = None
+    skill_id: int | None = None
+    skill_name: str | None = None
+    source_title: str | None = None
+    source_platform: str | None = None
+    source_url: str | None = None
+    practice_title: str
+    instructions: str
+    acceptance_criteria: str
+    recall_prompt: str
+    due_reviews_count: int
+
+
+class SubmitPracticeInput(BaseModel):
+    """Input schema for submitting proof of completed practice."""
+
+    task_id: int = Field(..., ge=1, description="ID of the practice task from get_daily_plan.")
+    evidence_type: EvidenceType = Field(
+        ...,
+        description="Proof format: github_commit, github_repo, written_note, or quiz.",
+    )
+    evidence_ref: str = Field(
+        ...,
+        min_length=3,
+        max_length=2000,
+        description="GitHub URL or written answer/notes.",
+    )
+    notes: str = Field(
+        default="",
+        max_length=4000,
+        description="Optional short explanation of what you built or learned.",
+    )
+
+
+class SubmitPracticeOut(BaseModel):
+    """Verification outcome and next review schedule."""
+
+    task_id: int
+    skill_id: int
+    skill_name: str
+    verified: bool
+    verification_summary: str
+    skill_status: str
+    next_review_at: str | None = None
+    next_interval_days: int | None = None
