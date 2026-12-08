@@ -1,0 +1,11 @@
+services:
+  nwen:
+    build: .
+    stdin_open: true
+    environment:
+      - NWEN_DB=/app/data/nwen.db
+    volumes:
+      - nwen_data:/app/data
+
+volumes:
+  nwen_data:
