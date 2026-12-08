@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 SkillLevel = Literal["beginner", "intermediate", "advanced"]
+Platform = Literal["youtube", "linkedin", "github", "notes"]
 
 
 class SetGoalInput(BaseModel):
@@ -43,3 +44,59 @@ class LearningGoalOut(BaseModel):
     skill_level: SkillLevel
     is_active: bool
     created_at: str
+
+
+class ImportContentInput(BaseModel):
+    """Input schema for importing saved content into the active goal."""
+
+    platform: Platform = Field(
+        ...,
+        description="Source platform: youtube, linkedin, github, or notes.",
+    )
+    title: str = Field(
+        ...,
+        min_length=3,
+        max_length=200,
+        description="Short title of the video, post, repo, or note.",
+    )
+    raw_text: str = Field(
+        ...,
+        min_length=20,
+        max_length=50000,
+        description="Transcript, pasted post text, README, or study notes.",
+    )
+    source_url: str | None = Field(
+        default=None,
+        description="Optional original URL for attribution.",
+    )
+    skills: list[str] = Field(
+        default_factory=list,
+        max_length=15,
+        description="Ordered list of core skills taught by this content.",
+    )
+
+
+class ImportedSkillOut(BaseModel):
+    """Skill created or reused during content import."""
+
+    id: int
+    name: str
+    prerequisite_skill_id: int | None
+    is_new: bool
+    status: str
+
+
+class ImportContentOut(BaseModel):
+    """Result returned after importing and deduplicating content."""
+
+    content_id: int
+    goal_id: int
+    platform: Platform
+    title: str
+    already_imported: bool
+    is_duplicate: bool
+    duplicate_of_id: int | None
+    duplicate_of_title: str | None
+    similarity_score: float
+    skills: list[ImportedSkillOut]
+    recommendation: str

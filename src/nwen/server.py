@@ -1,9 +1,24 @@
 """Minimal nwen MCP server."""
 
+import json
+
 from mcp.server import MCPServer
 
-from nwen.db import get_active_goal, init_db, save_learning_goal
-from nwen.models import LearningGoalOut, SetGoalInput, SkillLevel
+from nwen.db import (
+    get_active_goal,
+    get_skill_map,
+    import_content_item,
+    init_db,
+    save_learning_goal,
+)
+from nwen.models import (
+    ImportContentInput,
+    ImportContentOut,
+    LearningGoalOut,
+    Platform,
+    SetGoalInput,
+    SkillLevel,
+)
 
 mcp = MCPServer(
     name="nwen",
@@ -31,6 +46,25 @@ def set_learning_goal(
     return save_learning_goal(validated)
 
 
+@mcp.tool()
+def import_content(
+    platform: Platform,
+    title: str,
+    raw_text: str,
+    source_url: str | None = None,
+    skills: list[str] | None = None,
+) -> ImportContentOut:
+    """Import YouTube transcript, LinkedIn post, GitHub README, or notes and deduplicate."""
+    validated = ImportContentInput(
+        platform=platform,
+        title=title,
+        raw_text=raw_text,
+        source_url=source_url,
+        skills=skills or [],
+    )
+    return import_content_item(validated)
+
+
 @mcp.resource("nwen://goal/active")
 def read_active_goal() -> str:
     """Read the currently active learning goal as JSON."""
@@ -38,6 +72,12 @@ def read_active_goal() -> str:
     if goal is None:
         return '{"active_goal": null}'
     return goal.model_dump_json(indent=2)
+
+
+@mcp.resource("nwen://skills/map")
+def read_skill_map() -> str:
+    """Read the current skill dependency map for the active goal as JSON."""
+    return json.dumps({"skills": get_skill_map()}, indent=2)
 
 
 def main() -> None:
